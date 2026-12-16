@@ -4,28 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>中和段 CCTV 地圖</title>
-<meta name="claude:search" content="一張彙整省道、縣市與國道監視器位置的互動地圖。使用者可依來源與路線篩選、搜尋樁號，點選圖標開啟即時影像，並可開關里程標示。左側為清單，右側為地圖。">
+<meta name="claude:search" content="一張彙整省道、縣市與國道監視器位置的互動地圖。使用者可依來源與路線篩選、搜尋樁號，點選圖標開啟即時影像，並可開關里程標示。側邊清單可收合，左側為清單，右側為地圖。">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--ink:#10223a;--mut:#5b6b80;--line:#dde3ea}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%}
-body{font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);display:grid;grid-template-columns:330px 1fr;grid-template-rows:auto 1fr}
-header{grid-column:1/-1;background:#10223a;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+body.hide{grid-template-columns:0 minmax(0,1fr)}
+body.hide aside{display:none}
+header{grid-column:1/-1;z-index:1001;background:#10223a;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{font-size:19px;margin:0}
+#tg{background:#fff2;color:#fff;border:1px solid #fff6;border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+#tg:hover{background:#fff3}
 header span{color:#b9c6d6;font-size:13px}
-aside{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;min-height:0;background:#fff}
 #q{margin:10px 10px 8px;padding:9px 10px;font-size:16px;border:1px solid var(--line);border-radius:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px}
 .chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:5px}
 .chips button.off{opacity:.35}
 .dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
 .sq{border-radius:2px;transform:rotate(45deg);width:10px;height:10px}
-#list{overflow:auto;flex:1;border-top:1px solid var(--line)}
+#list{overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line)}
 #list div{padding:7px 12px;border-bottom:1px solid #eef1f4;cursor:pointer;display:flex;gap:8px;align-items:center;font-size:14px}
 #list div:hover{background:#f3f6f9}
 #list small{color:var(--mut);margin-left:auto;flex:none}
-#map{height:100%}
+#map{height:100%;grid-column:2;grid-row:2;min-height:0}
 .mk{display:block;width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0006}
 .mk.tri,.dot.tri{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:none;border:0;width:18px;height:16px;filter:drop-shadow(0 0 1.5px #000)}
 .dot.tri{width:12px;height:11px}
@@ -39,16 +43,16 @@ aside{border-right:1px solid var(--line);display:flex;flex-direction:column;over
 .km.s{font-size:10px;padding:1px 3px;opacity:.8}
 .tog{display:flex;align-items:center;gap:8px;padding:0 12px 10px;font-size:14px;cursor:pointer}
 .tog input{width:18px;height:18px}
-@media(max-width:700px){body{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}aside{max-height:36vh;border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:700px){body,body.hide{grid-template-columns:minmax(0,1fr)}header{padding:8px 12px}header h1{font-size:17px}header span{font-size:12px;width:100%}aside{position:fixed;left:0;bottom:0;top:var(--hh,52px);width:min(88vw,360px);z-index:1000;box-shadow:4px 0 16px #0003}#map{grid-column:1;grid-row:2}}
 </style>
 </head>
 <body>
-<header><h1>中和段 CCTV 地圖</h1><span id="cnt"></span></header>
-<aside>
+<header><button id="tg" type="button" aria-expanded="true" aria-controls="side">☰ 清單</button><h1>中和段 CCTV 地圖</h1><span id="cnt"></span></header>
+<aside id="side">
 <input id="q" placeholder="搜尋樁號或路名，例如 台64 12K、中正路" aria-label="搜尋">
 <div class="chips" id="src"></div>
 <div class="chips" id="chips"></div>
-<label class="tog"><input type="checkbox" id="kmOn" checked> 顯示里程</label>
+<label class="tog"><input type="checkbox" id="kmOn"> 顯示里程</label>
 <div id="list"></div>
 </aside>
 <div id="map"></div>
@@ -112,7 +116,12 @@ function render(){
   list.innerHTML=h||'<div>沒有符合的攝影機</div>';
   $('cnt').textContent=`顯示 ${n} / ${D.length} 支（圓點＝公路局，菱形＝新北市，三角＝國道）`;
 }
-list.onclick=e=>{const d=e.target.closest('[data-i]');if(!d)return;const m=mk[+d.dataset.i];map.setView(m.getLatLng(),16);m.openPopup()};
+const mob=()=>matchMedia('(max-width:700px)').matches;
+function side(open){document.body.classList.toggle('hide',!open);$('tg').setAttribute('aria-expanded',open);$('tg').textContent=open?'✕ 收合清單':'☰ 清單';document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');setTimeout(()=>map.invalidateSize(),50)}
+$('tg').onclick=()=>side(document.body.classList.contains('hide'));
+side(!mob());
+addEventListener('resize',()=>{document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');map.invalidateSize()});
+list.onclick=e=>{const d=e.target.closest('[data-i]');if(!d)return;const m=mk[+d.dataset.i];if(mob())side(false);map.setView(m.getLatLng(),16);setTimeout(()=>m.openPopup(),mob()?120:0)};
 q.oninput=render;
 render();
 const kmLayer=L.layerGroup();
